@@ -3,7 +3,7 @@
 	"extends": ["github>cinderblock/ops//renovate/app"],
 	"packageRules": [
 		{
-			"description": "Allure's JS packages (allure-vitest, allure-playwright, allure-js-commons) share allure-js-commons with exact-version peers, so they must move together: a lone bump leaves the lockfile unsatisfiable and npm ci fails.",
+			"description": "Allure's JS packages (allure-vitest, allure-playwright, allure-js-commons) share allure-js-commons with exact-version peers, so they must move together: a lone bump leaves the lockfile unsatisfiable and bun install --frozen-lockfile fails.",
 			"matchPackageNames": ["allure-*"],
 			"groupName": "allure"
 		}

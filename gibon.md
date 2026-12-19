@@ -236,21 +236,21 @@ globalThis.__slackMappings; // SlackMapping[]
 
 ```bash
 # Install dependencies
-npm install
+bun install
 
 # Copy environment template
 cp .env.example .env
 # Edit .env with your configuration
 
 # Generate auth secret
-npx auth secret --raw
+bunx auth secret --raw
 ```
 
 ### Development Server
 
 ```bash
 # Start development server with Turbo
-npm run dev
+bun run dev
 
 # Open http://localhost:3000
 ```
@@ -271,42 +271,42 @@ cloudflared tunnel --url http://localhost:3000
 
 ```bash
 # Run all checks
-npm run check
+bun run check
 
 # Auto-fix issues
-npm run check:write
+bun run check:write
 
 # Unsafe fixes (use with caution)
-npm run check:unsafe
+bun run check:unsafe
 ```
 
 ### Testing
 
 ```bash
 # Run all tests
-npm test
+bun run test
 
 # Unit tests only
-npm run test:unit
+bun run test:unit
 
 # E2E tests only
-npm run test:e2e
+bun run test:e2e
 
 # Type checking
-npm run typecheck
+bun run typecheck
 ```
 
 ### Build and Deploy
 
 ```bash
 # Build production bundle
-npm run build
+bun run build
 
 # Start production server
-npm run start
+bun run start
 
 # Preview build locally
-npm run preview
+bun run preview
 ```
 
 ## Common Tasks

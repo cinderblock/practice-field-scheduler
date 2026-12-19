@@ -7,7 +7,7 @@
 
 ```bash
 # Install dependencies
-npm install
+bun install
 ```
 
 ## Development
@@ -24,13 +24,13 @@ points at it. The root layout reads them and hands them to client components
 through `AppConfigProvider` (`src/app/_components/AppConfig.tsx`); code that
 needs them outside React takes them as arguments.
 
-Use `npx auth secret --raw` to generate a new `AUTH_SECRET`.
+Use `bunx auth secret --raw` to generate a new `AUTH_SECRET`.
 See [Auth.js CLI](https://cli.authjs.dev) for more information.
 
 ### Run Development Server
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -100,23 +100,31 @@ You can check out the [create-t3-app GitHub repository](https://github.com/t3-os
 1. Install dependencies:
 
 ```bash
-npm ci
+bun install --frozen-lockfile
 ```
 
 2. (First time only) download the Chromium engine Playwright will drive:
 
 ```bash
 # Download just the Chromium binary (≈120&nbsp;MB) instead of all three browsers
-npx playwright install --with-deps chromium
+bunx playwright install --with-deps chromium
 ```
 
 3. Run all tests and see coverage:
 
 ```bash
-npm test
+bun run test
 ```
 
 The `test` script runs unit/integration tests with Vitest first and then the browser E2E tests with Playwright.
+
+The app is installed, built and served by [Bun](https://bun.sh) (`bun.lock`; the
+version is `packageManager` in `package.json`, and the Dockerfile's image tag must
+match). The two test runners themselves run on Node, so you need both installed.
+Use `bun run test`, not `bun test`, which is Bun's own runner.
+
+Before committing, run `bun run typecheck`, `bun run test:unit` and
+`bun run check` (Biome and Prettier).
 
 ### Booking: your own team, or a guest
 
@@ -451,7 +459,7 @@ normally stays the same; if Slack issues a new one, update
 Generate the API key with:
 
 ```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+bun -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
 ## Deployment

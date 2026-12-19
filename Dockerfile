@@ -4,13 +4,16 @@
 #
 # Debian slim rather than Alpine: next/image optimisation needs sharp, whose
 # prebuilt binaries are glibc.
+#
+# Keep the Bun version in step with packageManager in package.json, which is what
+# CI installs.
 
-FROM node:26-bookworm-slim AS deps
+FROM oven/bun:1.4.5-slim AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
-FROM node:26-bookworm-slim AS build
+FROM oven/bun:1.4.5-slim AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -25,9 +28,9 @@ COPY . .
 ENV SKIP_ENV_VALIDATION=1 \
     NEXT_TELEMETRY_DISABLED=1 \
     DATA_DIR=/tmp/build-data
-RUN npm run build
+RUN bun run build
 
-FROM node:26-bookworm-slim AS runtime
+FROM oven/bun:1.4.5-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -44,4 +47,4 @@ COPY --from=build --chown=app:app /app/public ./public
 
 USER app
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["bun", "server.js"]

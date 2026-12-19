@@ -34,20 +34,23 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      # Bun's version comes from packageManager in package.json.
+      - uses: oven-sh/setup-bun@v2
+
+      # Vitest runs on Node: its V8 coverage needs Node's inspector.
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
-          cache: npm
+          node-version: lts/*
 
-      - run: npm ci
+      - run: bun install --frozen-lockfile
 
       # Gate quality before shipping. The full test workflow runs in parallel;
       # these are the fast checks that should never publish a broken image.
-      - run: npm run typecheck
-      - run: npm run check
-      - run: npm run test:unit
+      - run: bun run typecheck
+      - run: bun run check
+      - run: bun run test:unit
 
       - uses: docker/setup-buildx-action@v3
 

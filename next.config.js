@@ -10,7 +10,7 @@ const NextAuthURL = process.env.NEXTAUTH_URL;
 const config = {
 	// The deployed artifact is a container image (see the README's Deployment
 	// section): `standalone` emits .next/standalone with only the traced
-	// dependencies, which is what the image runs with `node server.js`.
+	// dependencies, which is what the image runs with `bun server.js`.
 	output: "standalone",
 	// Otherwise Next guesses from lockfiles it finds further up, which can nest the
 	// output, and the Dockerfile needs server.js at the top of .next/standalone.

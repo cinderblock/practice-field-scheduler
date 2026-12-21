@@ -8,12 +8,12 @@
 # Keep the Bun version in step with packageManager in package.json, which is what
 # CI installs.
 
-FROM oven/bun:1.4.5-slim AS deps
+FROM oven/bun:1.5.0-slim AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-FROM oven/bun:1.4.5-slim AS build
+FROM oven/bun:1.5.0-slim AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -30,7 +30,7 @@ ENV SKIP_ENV_VALIDATION=1 \
     DATA_DIR=/tmp/build-data
 RUN bun run build
 
-FROM oven/bun:1.4.5-slim AS runtime
+FROM oven/bun:1.5.0-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

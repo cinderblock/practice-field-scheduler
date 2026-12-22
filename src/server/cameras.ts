@@ -23,8 +23,7 @@ export type CameraFrame = {
 };
 
 export type CameraCaptureResult =
-	| { camera: string; ok: true; frame: CameraFrame }
-	| { camera: string; ok: false; error: string };
+	{ camera: string; ok: true; frame: CameraFrame } | { camera: string; ok: false; error: string };
 
 let parsed: FieldCamera[] | undefined;
 

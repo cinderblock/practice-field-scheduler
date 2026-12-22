@@ -18,8 +18,7 @@ export function gateAccessUrl(token: string | undefined | null): string | null {
 }
 
 export type DmOutcome =
-	| { sent: true }
-	| { sent: false; reason: "slack_not_configured" | "no_slack_id" | "slack_error"; error?: string };
+	{ sent: true } | { sent: false; reason: "slack_not_configured" | "no_slack_id" | "slack_error"; error?: string };
 
 /** One link to deliver. */
 export type GateLink = { kind: "personal"; token: string } | { kind: "team"; team: TeamFull; token: string };

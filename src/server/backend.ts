@@ -72,6 +72,7 @@ import {
 } from "./slack";
 import { personalLinkLabel, teamLinkLabel } from "./util/accessLabel";
 import { activeBlackouts, blackoutCoversSlot, findBlackoutForSlot, normalizeBlackoutRange } from "./util/blackout";
+import { fieldYear, nextFieldYear } from "./util/dataYear";
 import { exit } from "./util/exit";
 import {
 	fieldIssueKindInfo,
@@ -1240,7 +1241,7 @@ export class Context {
 
 		jobs.push(tellClientsAboutReservationChange(res));
 
-		jobs.push(writeJsonFile(RESERVATIONS_FILE, reservations));
+		jobs.push(writeReservations());
 
 		console.log(`🟡 [${MODULE_INSTANCE_ID}] About to start Promise.all with ${jobs.length} jobs - PID: ${process.pid}`);
 		const done = Promise.all(jobs);
@@ -1300,7 +1301,7 @@ export class Context {
 
 		jobs.push(tellClientsAboutReservationChange(reservation));
 
-		jobs.push(writeJsonFile(RESERVATIONS_FILE, reservations));
+		jobs.push(writeReservations());
 
 		const done = Promise.all(jobs);
 		await (ContinueOnError ? done.finally(release) : done.then(release));
@@ -1354,7 +1355,7 @@ export class Context {
 
 		jobs.push(tellClientsAboutReservationChange(reservation));
 
-		jobs.push(writeJsonFile(RESERVATIONS_FILE, reservations));
+		jobs.push(writeReservations());
 
 		const done = Promise.all(jobs);
 		await (ContinueOnError ? done.finally(release) : done.then(release));
@@ -2734,13 +2735,16 @@ export class Context {
 
 // File paths for data storage
 const DATA_DIR = resolve(env.DATA_DIR);
-const YEAR = new Date().getFullYear().toString();
+const YEAR = fieldYear();
+const NEXT_YEAR = nextFieldYear();
 // Keys & Users persist across years, so we don't include the year in the path
 const _KEYS_FILE = join(DATA_DIR, "keys.json");
 const USERS_FILE = join(DATA_DIR, "users.json");
 const SLACK_MAPPINGS_FILE = join(DATA_DIR, "slack.json");
 // Reservations, blackouts, site events, and holidays are year-specific
 const RESERVATIONS_FILE = join(DATA_DIR, YEAR, "reservations.json");
+// The booking window crosses New Year, so next year's reservations are loaded and filed too
+const NEXT_RESERVATIONS_FILE = join(DATA_DIR, NEXT_YEAR, "reservations.json");
 const BLACKOUTS_FILE = join(DATA_DIR, YEAR, "blackouts.json");
 const SITE_EVENTS_FILE = join(DATA_DIR, YEAR, "events.json");
 const HOLIDAYS_FILE = join(DATA_DIR, YEAR, "holidays.json");
@@ -2791,7 +2795,7 @@ export async function knownTeamNumbers(): Promise<Team[]> {
 
 // Make sure we're never running across a year's boundary
 setInterval(async () => {
-	if (new Date().getFullYear().toString() === YEAR) return;
+	if (fieldYear() === YEAR) return;
 
 	console.warn("Year has changed. Shutting down to ensure data integrity.");
 
@@ -2833,6 +2837,33 @@ async function writeJsonFile(filePath: string, data: JsonData) {
 		await writeFile(filePath, JSON.stringify(data, null, 2), "utf-8");
 	} catch (err) {
 		console.error("Error writing to file:", filePath, err);
+	}
+}
+
+/** Write the reservations, each to its own year's file. Next year's is only created once it's needed. */
+async function writeReservations() {
+	const isNextYears = (r: Reservation) => r.date.startsWith(`${NEXT_YEAR}-`);
+	const nextYears = reservations.filter(isNextYears);
+
+	const writes = [
+		writeJsonFile(
+			RESERVATIONS_FILE,
+			reservations.filter(r => !isNextYears(r)),
+		),
+	];
+	if (nextYears.length > 0) {
+		await mkdir(resolve(NEXT_RESERVATIONS_FILE, ".."), { recursive: true });
+		writes.push(writeJsonFile(NEXT_RESERVATIONS_FILE, nextYears));
+	}
+	await Promise.all(writes);
+}
+
+/** Add next year's reservations, if there are any yet, to this year's. */
+async function loadNextYearsReservations() {
+	try {
+		reservations.push(...(await readJsonFile(NEXT_RESERVATIONS_FILE)));
+	} catch (err) {
+		if (!(err instanceof Error && "code" in err && err.code === "ENOENT")) throw err;
 	}
 }
 
@@ -3092,7 +3123,7 @@ function getArrayName(array: unknown[]): string {
 
 	const jobs: Promise<unknown>[] = [];
 
-	jobs.push(initializePart(reservations));
+	jobs.push(initializePart(reservations).then(loadNextYearsReservations));
 	jobs.push(initializePart(blackouts));
 	jobs.push(initializePart(siteEvents));
 	jobs.push(initializePart(holidays));

@@ -43,10 +43,9 @@ export function isFutureDate(date: string) {
 	return isValidDate(date) && new Date(date) > new Date();
 }
 
+/** A well-formed calendar date. Which years can be stored is a separate question: see dataYear.ts. */
 export function isValidDate(date: string) {
 	if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) return false;
-
-	if (!date.startsWith(new Date().getFullYear().toString())) return false;
 
 	if (Number.isNaN(new Date(date).getTime())) return false;
 

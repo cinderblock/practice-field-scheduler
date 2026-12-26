@@ -18,7 +18,7 @@ blacked-out slot, and the blackout is visible on the calendar and in the iCal fe
   is not part of the loop here.
 - Storage is JSON files under `DATA_DIR/<year>/`, loaded into module-global arrays at
   boot (`src/server/backend.ts`). `blackouts.json` already exists as a concept.
-- Everything is year-scoped: `isValidDate()` rejects any date not starting with the
+- Everything is year-scoped: `isThisYearsDate()` rejects any date not starting with the
   current year, and the process exits at the year boundary.
 
 ## Decisions already made (don't re-ask)
@@ -109,7 +109,7 @@ blacked-out slot, and the blackout is visible on the calendar and in the iCal fe
   `timeSlots.ts` **without fixing it**, because changing the slot string format would
   orphan every existing reservation whose `slot` was written under the old format. Noted
   here as a separate bug worth its own change.
-- **`isValidDate()` is year-locked**, so a blackout range can never exceed the current
+- **Blackout dates are year-locked** (`isThisYearsDate()`), so a blackout range can never exceed the current
   calendar year. That is the natural cap on range length; no extra limit needed.
 - Client components already import from `~/server/util/*` (e.g. `RenderTime`,
   `UsersTable`), so putting shared pure helpers there matches existing convention despite

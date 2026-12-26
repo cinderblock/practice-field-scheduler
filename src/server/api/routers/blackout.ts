@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
-import { isValidDate, isValidTime } from "~/server/util/timeUtils";
+import { isThisYearsDate } from "~/server/util/dataYear";
+import { isValidTime } from "~/server/util/timeUtils";
 
-const dateSchema = z.string().refine(val => isValidDate(val), "Invalid date");
+const dateSchema = z.string().refine(val => isThisYearsDate(val), "Invalid date");
 
 const blackoutSchema = z
 	.object({

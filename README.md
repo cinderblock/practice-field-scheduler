@@ -213,7 +213,9 @@ Creating a blackout does **not** cancel reservations that already exist inside i
 listed back to the admin so the affected teams can be contacted first. Removing the blackout reopens the
 slots immediately.
 
-Blackouts, like all scheduling data, are scoped to the current calendar year.
+Blackouts, like holidays and field issue reports, can only be dated in the current calendar year. Reservations can
+also be dated in the next one, so the booking window works across New Year. The year is the one at the field
+(`TIME_ZONE`), whatever zone the server runs in.
 
 ### Field issue reports
 

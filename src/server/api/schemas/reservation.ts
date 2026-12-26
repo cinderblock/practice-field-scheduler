@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { isReservationDate } from "~/server/util/dataYear";
 import { isValidTeamNumber, RESERVATION_NOTES_MAX } from "~/server/util/reservation";
-import { isValidDate, isValidTime, isValidTimeSlot } from "~/server/util/timeUtils";
+import { isValidTime, isValidTimeSlot } from "~/server/util/timeUtils";
 
 const teamSchema = z.string().refine(isValidTeamNumber, "A team number must be a positive whole number");
 
@@ -12,7 +13,7 @@ export const notesSchema = z
 
 export const reservationSchema = z
 	.object({
-		date: z.string().refine(val => isValidDate(val), "Invalid date"),
+		date: z.string().refine(val => isReservationDate(val), "Invalid date"),
 		slot: z.string().refine(val => isValidTime(val), "Invalid time"),
 		team: teamSchema,
 		/** Set for a guest reservation: the booker's team, which hosts `team`. */

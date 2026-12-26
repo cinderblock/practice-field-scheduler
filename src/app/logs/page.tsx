@@ -6,6 +6,7 @@ import { TSLLogo } from "~/app/_components/TSLLogo";
 import { env } from "~/env";
 import { auth } from "~/server/auth";
 import { Context } from "~/server/backend";
+import { fieldYear } from "~/server/util/dataYear";
 import styles from "../index.module.css";
 import { LogsTable } from "./_components/LogsTable";
 
@@ -28,7 +29,7 @@ export default async function LogsPage() {
 	}
 
 	// Read logs from file
-	const YEAR = new Date().getFullYear().toString();
+	const YEAR = fieldYear();
 	const LOGS_FILE = resolve(env.DATA_DIR, YEAR, "logs.txt");
 
 	let logs = [];

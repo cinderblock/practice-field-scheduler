@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
+import { isThisYearsDate } from "~/server/util/dataYear";
 import { FIELD_ISSUE_KIND_IDS, FIELD_ISSUE_NOTES_MAX, fieldIssueKindInfo } from "~/server/util/fieldIssue";
 import { isValidTeamNumber } from "~/server/util/reservation";
-import { isValidDate, isValidTime } from "~/server/util/timeUtils";
+import { isValidTime } from "~/server/util/timeUtils";
 
 /*
  * Field issue reports. Filing one is open to anyone signed in; reading, resolving and
@@ -13,7 +14,7 @@ import { isValidDate, isValidTime } from "~/server/util/timeUtils";
 const addSchema = z
 	.object({
 		kind: z.enum(FIELD_ISSUE_KIND_IDS),
-		date: z.string().refine(val => isValidDate(val), "Invalid date"),
+		date: z.string().refine(val => isThisYearsDate(val), "Invalid date"),
 		slot: z.string().refine(val => isValidTime(val), "Invalid time slot"),
 		team: z
 			.string()

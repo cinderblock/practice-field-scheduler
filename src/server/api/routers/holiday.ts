@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
-import { isValidDate } from "~/server/util/timeUtils";
+import { isThisYearsDate } from "~/server/util/dataYear";
 
 const holidaySchema = z.object({
 	name: z.string().min(1, "Holiday name is required"),
-	date: z.string().refine(val => isValidDate(val), "Invalid date"),
+	date: z.string().refine(val => isThisYearsDate(val), "Invalid date"),
 	icon: z.string().min(1, "Icon is required"),
 	url: z.string().url().optional().or(z.literal("")),
 	created: z.date().optional(),

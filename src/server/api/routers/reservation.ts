@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { notesSchema, reservationSchema } from "~/server/api/schemas/reservation";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
-import { isValidDate } from "~/server/util/timeUtils";
+import { isReservationDate } from "~/server/util/dataYear";
 
 export const reservationRouter = createTRPCRouter({
 	add: protectedProcedure.input(reservationSchema).mutation(async ({ input, ctx }) => {
@@ -36,7 +36,7 @@ export const reservationRouter = createTRPCRouter({
 
 	/** Where a team stands against the weekly limits (#10) in the week of `date`, for the Add dialog. */
 	weeklyUsage: protectedProcedure
-		.input(z.object({ team: z.string(), date: z.string().refine(isValidDate, "Invalid date") }))
+		.input(z.object({ team: z.string(), date: z.string().refine(isReservationDate, "Invalid date") }))
 		.query(({ input, ctx }) => ctx.context.getWeeklyUsage(input)),
 
 	/** Which teams the current person may book for (and host guests as), for the Add dialog. */

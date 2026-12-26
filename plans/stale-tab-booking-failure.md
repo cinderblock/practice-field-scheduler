@@ -22,14 +22,14 @@ can't recur for the same reason.
 ## Findings
 
 - `2026/errors.txt` has 8 `reservation.add` BAD_REQUEST entries, 3:42:55–3:45:48 AM
-  PST (11:42:55–11:45:48Z), all user `7013458d`, Greg Corsetto, team 8048, Mac
+  PST (11:42:55–11:45:48Z), all one user, on Mac
   Chrome 154. The last is seconds before the report. ZodError: `extraRobot`
   expected boolean, received undefined.
 - `0007567`, deployed 2026-10-30 2:41 PM PDT (21:41Z), made `extraRobot` a
   required field on `reservation.add`. The current client always sends a boolean
   (`wantsExtraRobot` starts `false`, `teamInSlot` is always boolean), and the
   deployed `page-*.js` chunk contains `extraRobot`. A request without it can only
-  come from a page loaded before that deploy. Greg last booked 2026-10-29, the
+  come from a page loaded before that deploy. That user last booked 2026-10-29, the
   day before.
 - This is the only failure of its kind: no other user has one. Nobody at all has
   booked since `2026-10-30T14:01Z`, which predates the deploy, but multi-day gaps
@@ -79,7 +79,7 @@ ecosystem=npm -f "affects=next@<version>"` lists everything. Fixed by 15.5.28.
       `41493698850` succeeded. The running image is digest `171ad60c…`, revision
       `0700e34`, and the banner says Next.js 15.3.9. `/`, `/login`, auth providers
       and the `all` feed answer 200, and `reservation.add` without a session 401.
-- [x] Cause confirmed by the outcome: Greg failed 3 more times, the last at 9:11:59
+- [x] Cause confirmed by the outcome: The user failed 3 more times, the last at 9:11:59
       AM PST (17:11:59Z), then booked at 9:12:21 AM (17:12:21Z) from the same
       browser, 32 minutes before this fix went live, so only a reload changed. That
       is also the first real booking through the new dialog.

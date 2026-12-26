@@ -3,7 +3,7 @@
 ## Goal
 
 The user's call, 2026-11-02: build and release this. A tab left open across a
-deploy keeps running the old page, which is how Greg's bookings were refused
+deploy keeps running the old page, which is how one user's bookings were refused
 (`plans/stale-tab-booking-failure.md`). Open tabs should move to the new version
 by themselves, without ever costing anyone what they're typing.
 

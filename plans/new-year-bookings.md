@@ -19,8 +19,8 @@
 
 - [x] Failing tests, then the fix (`test/unit/newYear.test.ts`)
 - [x] Unit tests, typecheck, lint, production build, and e2e
-- [ ] Approval to push to master, which builds the image
-- [ ] Approval to deploy that image
+- [x] Pushed to master as `f453dc1`; CI passed and the image is built
+- [x] Live since 2026-12-26 at 12:03 AM PST (08:03Z)
 
 ## Not in this fix (see ISSUES.md)
 

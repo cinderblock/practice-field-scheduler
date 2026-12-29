@@ -2966,17 +2966,12 @@ async function initializePart(array: unknown[]) {
 
 		array.push(
 			...data.filter(item => {
-				// Filter out expired keys
+				// Accounts never expire by age: `created` says nothing about whether someone still uses theirs
 				if (array === users) {
 					if (typeof item !== "object" || item === null) return false;
 					item.created = new Date(item.created);
 					item.updated = new Date(item.updated);
 					if (item.slackNamesSyncedAt) item.slackNamesSyncedAt = new Date(item.slackNamesSyncedAt);
-					if (item.disabled) {
-						if (item.created < new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2)) return false; // 2 year expiration
-					} else if (item.created < new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 1.5)) {
-						item.disabled = true;
-					}
 					// The per-user token model was replaced by per-team links; scrub the
 					// dead field so future writes drop it.
 					const legacyUser = item as UserEntry & { accessToken?: string };
@@ -3077,7 +3072,7 @@ async function initializePart(array: unknown[]) {
 /**
  * A personal link may only exist for someone approved for general gate
  * access. Links written before approval was required, or whose owner's user
- * record has since expired, are deleted here. Otherwise approving that person
+ * record is gone, are deleted here. Otherwise approving that person
  * later would quietly revive an old token instead of issuing a fresh one.
  *
  * Runs once at startup, while initialization holds `changeLock`.
@@ -3171,7 +3166,7 @@ export async function checkAccess(token: string, tool: string): Promise<AccessCh
 	if (indexed.kind === "team") return evaluateAccess({ kind: "team", team: indexed.entry.team }, tool, reservations);
 
 	// Resolve the live user so disabling or a broken Slack name takes effect
-	// immediately. A link whose user has since expired grants nothing.
+	// immediately. A link whose user is gone grants nothing.
 	const user = users.find(u => u.id === indexed.entry.userId);
 	return evaluateAccess(user ? { kind: "personal", user } : undefined, tool, reservations);
 }

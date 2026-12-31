@@ -354,11 +354,17 @@ every use, so a stable bookmark is not a standing grant.
   it by being admins. Nobody else has it by default: an admin approves each
   person, which issues their personal link and DMs it right away. Approval is
   refused until the person's Slack names follow the rules below (they're DM'd
-  what to fix), so shared or unverified accounts never get approved. The link
-  also stops working if the person is disabled or their names stop following
-  the rules. TSL staff have their own setup:
+  what to fix), so shared or unverified accounts don't get approved by mistake.
+  The link also stops working if the person is disabled or their names stop
+  following the rules. TSL staff have their own setup:
   Gate Manager registers them directly, so the scheduler never tells anyone
   to put `(TSL)` in a display name (it accepts one, and gives it no team).
+- **Someone with no team** can be approved too: when listing no team is all
+  that's wrong with their names, the button says **Approve without a team**.
+  Their display name can then be just a name, and they aren't asked to fix it.
+  They can't book, because bookings belong to teams. If they join one later,
+  listing it in their display name works as usual. An approved person who
+  leaves their team has their link held until an admin does the same for them.
 - **Gate links wait on Slack names.** Nobody is sent a link, team or
   personal, until both of their Slack names follow the format (see
   [Slack names](#slack-names)).
@@ -416,7 +422,8 @@ On `/users`, admins get:
   when Slack isn't reaching someone) and **Rotate** (new link, every old
   bookmark for that team stops working, the team is DM'd the replacement).
 - **Per person, under each name** — general gate access status, **Approve
-  general gate access** (issues and DMs their personal link), and for approved
+  general gate access** or **Approve without a team** (issues and DMs their
+  personal link), and for approved
   people **Reveal link**, **Replace link** (DMs the new one) and **Revoke
   access** (deletes the link; approving again issues a fresh one).
 

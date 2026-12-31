@@ -174,7 +174,8 @@ export function computeAccessWindow(reservation: Reservation): Window | null {
 /**
  * Whether a user should hold a working personal link: they have general gate
  * access (an admin's approval, or being an admin), the account isn't disabled,
- * and their Slack names follow the rules. Team membership isn't required.
+ * and their Slack names follow the rules. Team membership isn't required, but
+ * a display name that lists no team only passes if an admin approved that too.
  */
 export function isPersonalAccessEligible(user: UserEntry): boolean {
 	if (user.disabled) return false;
@@ -192,14 +193,26 @@ export function hasGeneralAccessGrant(user: Pick<UserEntry, "teams" | "generalAc
  * Web API count as wrong: sign-in alone can't see the display name.
  */
 export function slackNameCheckFor(
-	user: Pick<UserEntry, "name" | "displayName" | "slackNamesSyncedAt">,
+	user: Pick<UserEntry, "name" | "displayName" | "slackNamesSyncedAt" | "approvedWithoutTeam">,
 ): SlackNameCheck {
 	if (!user.slackNamesSyncedAt) return UNVERIFIED_NAMES;
-	return checkSlackNames({ realName: user.name, displayName: user.displayName });
+	return checkSlackNames(
+		{ realName: user.name, displayName: user.displayName },
+		{ teamOptional: Boolean(user.approvedWithoutTeam) },
+	);
+}
+
+/** Whether listing no team is all that's wrong with a user's names, so an admin may approve them without one. */
+export function onlyLacksTeam(
+	user: Pick<UserEntry, "name" | "displayName" | "slackNamesSyncedAt" | "approvedWithoutTeam">,
+): boolean {
+	return !slackNameCheckFor(user).ok && slackNameCheckFor({ ...user, approvedWithoutTeam: true }).ok;
 }
 
 /** Whether a user's Slack names are verified and follow the rules; gate links wait on this. */
-export function hasValidSlackNames(user: Pick<UserEntry, "name" | "displayName" | "slackNamesSyncedAt">): boolean {
+export function hasValidSlackNames(
+	user: Pick<UserEntry, "name" | "displayName" | "slackNamesSyncedAt" | "approvedWithoutTeam">,
+): boolean {
 	return slackNameCheckFor(user).ok;
 }
 

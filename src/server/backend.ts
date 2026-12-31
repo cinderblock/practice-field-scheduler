@@ -43,6 +43,7 @@ import {
 	hasGeneralAccessGrant,
 	hasValidSlackNames,
 	isPersonalAccessEligible,
+	onlyLacksTeam,
 	sameTeam,
 	slackNameCheckFor,
 } from "./access";
@@ -715,7 +716,7 @@ async function applySlackMember(user: UserEntry, member: SlackMember): Promise<N
 
 	const realName = member.realName.trim();
 	const displayName = member.displayName.trim() || undefined;
-	const check = checkSlackNames({ realName, displayName });
+	const check = checkSlackNames({ realName, displayName }, { teamOptional: Boolean(user.approvedWithoutTeam) });
 
 	let dirty = firstCheck;
 	if (realName !== user.name) {
@@ -940,7 +941,9 @@ function slackNameReport(): SlackNameReport {
 	const active = slackRoster.members.filter(m => !m.deleted);
 	const problems: SlackNameProblem[] = [];
 	for (const member of active) {
-		const check = checkSlackNames(member);
+		const userId = slackMappings.find(m => m.slackId === member.id)?.userId ?? null;
+		const user = users.find(u => u.id === userId);
+		const check = checkSlackNames(member, { teamOptional: Boolean(user?.approvedWithoutTeam) });
 		if (check.ok) continue;
 		problems.push({
 			slackId: member.id,
@@ -948,7 +951,7 @@ function slackNameReport(): SlackNameReport {
 			displayName: member.displayName,
 			issues: check.issues,
 			suggestion: check.suggestion,
-			userId: slackMappings.find(m => m.slackId === member.id)?.userId ?? null,
+			userId,
 		});
 	}
 	problems.sort((a, b) => (a.displayName || a.realName).localeCompare(b.displayName || b.realName));
@@ -1022,6 +1025,8 @@ type LogPersonalAccessEntry = LogCommon & {
 	type: "generalAccessApprove" | "generalAccessRevoke" | "personalLinkReveal" | "personalLinkRotate";
 	targetUserId: UserId;
 	targetName: string;
+	/** On an approval: the admin accepted a display name that lists no team. */
+	withoutTeam?: true;
 };
 
 /** An admin DM'd everyone whose Slack names need fixing. */
@@ -2235,6 +2240,9 @@ export class Context {
 				rotated: Date | null;
 				/** Empty when the person's Slack names are fine; their gate links wait on this. */
 				nameIssues: SlackNameIssue[];
+				/** Listing no team is all that's wrong with their names, so they can be approved without one. */
+				onlyLacksTeam: boolean;
+				approvedWithoutTeam: boolean;
 			}
 		>
 	> {
@@ -2259,6 +2267,8 @@ export class Context {
 				created: entry?.created ?? null,
 				rotated: entry?.rotated ?? null,
 				nameIssues: names.issues,
+				onlyLacksTeam: onlyLacksTeam(user),
+				approvedWithoutTeam: Boolean(user.approvedWithoutTeam),
 			};
 		}
 		return out;
@@ -2424,12 +2434,17 @@ export class Context {
 	 * don't have to sign in again to get it. If their Slack name doesn't parse
 	 * the approval is still recorded, but no link is issued until it's fixed.
 	 *
+	 * `withoutTeam` also accepts a display name that lists no team, for someone
+	 * the admin knows who isn't on one. It has to be asked for, so a shared
+	 * account ("Robotics Laptop") still can't be approved by default.
+	 *
 	 * Revoking deletes the link outright — it may have spread — so approving
 	 * again later issues a fresh token rather than reviving the old one.
 	 */
 	async setGeneralAccessApproved(
 		userId: UserId,
 		approved: boolean,
+		{ withoutTeam = false }: { withoutTeam?: boolean } = {},
 	): Promise<{ userId: UserId; approved: boolean; linkIssued: boolean } & LinkDelivery> {
 		await this.assertAdmin("Only admins can approve general gate access");
 		await initialized();
@@ -2441,7 +2456,8 @@ export class Context {
 			throw new Error("Admins always have general gate access; it can't be revoked");
 		}
 
-		if (approved) {
+		const waiveTeam = approved && withoutTeam && onlyLacksTeam(target);
+		if (approved && !waiveTeam) {
 			// Approving someone whose link can't be issued only misleads: refuse,
 			// and tell them what to fix (once per wrong pair of names).
 			const check = slackNameCheckFor(target);
@@ -2458,10 +2474,16 @@ export class Context {
 			}
 		}
 
-		if (Boolean(target.generalAccessApproved) !== approved) {
+		if (Boolean(target.generalAccessApproved) !== approved || waiveTeam) {
 			const release = await changeLock.acquire();
 			try {
 				target.generalAccessApproved = approved ? true : undefined;
+				if (!approved) target.approvedWithoutTeam = undefined;
+				if (waiveTeam) {
+					target.approvedWithoutTeam = true;
+					// Stored teams outlive a display name that stops listing them, in case it's a typo. This isn't one.
+					applyTeams(target, []);
+				}
 				target.updated = new Date();
 				await writeJsonFile(USERS_FILE, users);
 			} finally {
@@ -2475,6 +2497,7 @@ export class Context {
 			type: approved ? "generalAccessApprove" : "generalAccessRevoke",
 			targetUserId: target.id,
 			targetName: target.displayName ?? target.name,
+			...(waiveTeam && { withoutTeam: true }),
 		});
 
 		const nothingSent: LinkDelivery = { notified: 0, failed: 0, skipped: null };
@@ -2549,7 +2572,8 @@ export class Context {
 				continue;
 			}
 			const names = { realName: problem.realName, displayName: problem.displayName };
-			const outcome = await sendNameFixDm(problem.slackId, names, checkSlackNames(names), "admin_nudge");
+			const check = checkSlackNames(names, { teamOptional: Boolean(user?.approvedWithoutTeam) });
+			const outcome = await sendNameFixDm(problem.slackId, names, check, "admin_nudge");
 			if (!outcome.sent) {
 				outcomes.push({ slackId: problem.slackId, name, ok: false, error: outcome.error ?? outcome.reason });
 				continue;

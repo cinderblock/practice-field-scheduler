@@ -30,7 +30,10 @@ export type ApprovedRole = (typeof APPROVED_NON_TEAM_ROLES)[number];
 export type ParsedSlackName = {
 	/** The human-readable name portion (text before the opening paren). */
 	displayName: string;
-	/** Team numbers extracted from inside the parens, in source order. Empty for role-only names like "(TSL)". */
+	/**
+	 * Team numbers extracted from inside the parens, in source order. Empty for
+	 * role-only names like "(TSL)", and for just a name where a team is optional.
+	 */
 	teams: Team[];
 	/**
 	 * Non-null when the parens contained an approved non-team marker
@@ -108,8 +111,15 @@ export const UNVERIFIED_NAMES: SlackNameCheck = {
 	suggestion: null,
 };
 
-/** Check a person's full name and display name against the rules. */
-export function checkSlackNames({ realName, displayName }: SlackNames): SlackNameCheck {
+/**
+ * Check a person's full name and display name against the rules. With
+ * `teamOptional`, for someone an admin approved without a team, a display name
+ * that is just a name passes too, and means they're on no team.
+ */
+export function checkSlackNames(
+	{ realName, displayName }: SlackNames,
+	{ teamOptional = false }: { teamOptional?: boolean } = {},
+): SlackNameCheck {
 	const real = realName?.trim() ?? "";
 	const display = displayName?.trim() ?? "";
 	const issues: SlackNameIssue[] = [];
@@ -117,7 +127,9 @@ export function checkSlackNames({ realName, displayName }: SlackNames): SlackNam
 	if (!real) issues.push("full_name_missing");
 	else if (!isJustAName(real)) issues.push("full_name_not_just_a_name");
 
-	const parsed = parseSlackName(display);
+	const parsed: ParsedSlackName | null =
+		parseSlackName(display) ??
+		(teamOptional && isJustAName(display) ? { displayName: display, teams: [], role: null } : null);
 	if (!display) issues.push("display_name_missing");
 	else if (!parsed) issues.push("display_name_no_affiliation");
 	else if (!isJustAName(parsed.displayName)) issues.push("display_name_not_just_a_name");

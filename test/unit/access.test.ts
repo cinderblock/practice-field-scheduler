@@ -9,6 +9,7 @@ import {
 	formatHour,
 	hasValidSlackNames,
 	isPersonalAccessEligible,
+	onlyLacksTeam,
 	SITE_CLOSE_HOUR,
 	SITE_OPEN_HOUR,
 	slackNameCheckFor,
@@ -303,6 +304,25 @@ describe("isPersonalAccessEligible", () => {
 			false,
 		);
 		expect(isPersonalAccessEligible({ ...mentor, name: "Jane Doe (1234)" })).toBe(false);
+	});
+
+	it("accepts a display name that lists no team only for someone approved without one", () => {
+		const teamless = { ...mentor, teams: [], displayName: "Jane Doe" };
+		expect(isPersonalAccessEligible(teamless)).toBe(false);
+		expect(onlyLacksTeam(teamless)).toBe(true);
+
+		const waived = { ...teamless, approvedWithoutTeam: true };
+		expect(isPersonalAccessEligible(waived)).toBe(true);
+		expect(onlyLacksTeam(waived)).toBe(false);
+		// The waiver isn't an approval by itself.
+		expect(isPersonalAccessEligible({ ...waived, generalAccessApproved: undefined })).toBe(false);
+	});
+
+	it("doesn't offer to approve without a team when something else is wrong too", () => {
+		expect(onlyLacksTeam(mentor)).toBe(false);
+		expect(onlyLacksTeam({ ...mentor, displayName: "Jane (mentor)" })).toBe(false);
+		expect(onlyLacksTeam({ ...mentor, name: "Jane 1234", displayName: "Jane" })).toBe(false);
+		expect(onlyLacksTeam({ ...mentor, displayName: "Jane", slackNamesSyncedAt: undefined })).toBe(false);
 	});
 
 	it("refuses an approved account whose names were never read from Slack", () => {

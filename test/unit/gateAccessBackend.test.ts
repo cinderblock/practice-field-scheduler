@@ -652,6 +652,115 @@ describe("gate access, end to end", () => {
 	});
 });
 
+describe("approving someone without a team, end to end", () => {
+	const GUS: Person = { slack: "U_GUS", real: "Gus Guest", display: "Gus Guest", email: "gus@example.com" };
+	const LEE: Person = { slack: "U_LEE", real: "Lee Left", display: "Lee Left (5678)", email: "lee@example.com" };
+	let gusId: string;
+	let gusPersonal: string;
+
+	const statusOf = async (id: string) => (await admin.listPersonalAccess())[id];
+	const listedProblems = async () => (await admin.checkSlackNamesNow()).problems.map(p => p.slackId);
+
+	it("has to be asked for, and then issues and DMs their link", async () => {
+		setNames(GUS);
+		await signIn(GUS);
+		gusId = await idOf(GUS.display);
+		expect(await listedProblems()).toContain(GUS.slack);
+		expect(await statusOf(gusId)).toMatchObject({ status: "not_approved", onlyLacksTeam: true });
+		await expect(admin.setGeneralAccessApproved(gusId, true)).rejects.toThrow(/don't follow the format/);
+
+		expect(await admin.setGeneralAccessApproved(gusId, true, { withoutTeam: true })).toMatchObject({
+			approved: true,
+			linkIssued: true,
+			notified: 1,
+		});
+		gusPersonal = tokensIn(lastDmTo(GUS.slack).text)[0] as string;
+		expect(await checkAccess(gusPersonal, "gate")).toMatchObject({ valid: true, grant: "personal" });
+		expect(await statusOf(gusId)).toMatchObject({
+			status: "active",
+			nameIssues: [],
+			onlyLacksTeam: false,
+			approvedWithoutTeam: true,
+		});
+	});
+
+	it("stops asking them to list a team, but still doesn't let them book", async () => {
+		const before = dmsTo(GUS.slack).length;
+		expect(await listedProblems()).not.toContain(GUS.slack);
+		const gus = await signIn(GUS);
+		expect(await gus.getMySlackNames()).toMatchObject({ ok: true, issues: [] });
+		await settle();
+		expect(dmsTo(GUS.slack)).toHaveLength(before);
+
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			await expect(
+				gus.addReservation({ date: "2026-05-28", slot: "10:00am", team: "1234", notes: "", priority: false }),
+			).rejects.toThrow(/doesn't list a team/);
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	it("follows them onto a team and off it again, keeping their own link throughout", async () => {
+		setNames(GUS, GUS.real, "Gus Guest (5678)");
+		await syncSlackNames();
+		const gus = await signIn(GUS);
+		expect(await gus.getTeams()).toEqual([5678]);
+		await vi.waitFor(() => expect(tokensIn(lastDmTo(GUS.slack).text)).toEqual([team5678]));
+		expect(await checkAccess(gusPersonal, "gate")).toMatchObject({ valid: true });
+
+		const before = dmsTo(GUS.slack).length;
+		setNames(GUS);
+		await syncSlackNames();
+		expect(await gus.getTeams()).toEqual([]);
+		expect(await checkAccess(gusPersonal, "gate")).toMatchObject({ valid: true });
+		await settle();
+		expect(dmsTo(GUS.slack)).toHaveLength(before);
+	});
+
+	it("still holds their link when their names break another rule", async () => {
+		setNames(GUS, "Gus Guest 42");
+		await syncSlackNames();
+		expect(await checkAccess(gusPersonal, "gate")).toMatchObject({ valid: false, reason: "revoked" });
+		expect(await statusOf(gusId)).toMatchObject({ status: "invalid_name", onlyLacksTeam: false });
+		setNames(GUS);
+		await syncSlackNames();
+		expect(await checkAccess(gusPersonal, "gate")).toMatchObject({ valid: true });
+	});
+
+	it("goes away with the approval", async () => {
+		await admin.setGeneralAccessApproved(gusId, false);
+		expect(await checkAccess(gusPersonal, "gate")).toMatchObject({ valid: false });
+		expect(await statusOf(gusId)).toMatchObject({
+			status: "not_approved",
+			onlyLacksTeam: true,
+			approvedWithoutTeam: false,
+		});
+		expect(await listedProblems()).toContain(GUS.slack);
+	});
+
+	it("lets an approved member who left their team keep their link, off that team", async () => {
+		setNames(LEE);
+		const lee = await signIn(LEE);
+		await admin.checkSlackNamesNow();
+		const leeId = await idOf(LEE.display);
+		await admin.setGeneralAccessApproved(leeId, true);
+		const leePersonal = tokensIn(lastDmTo(LEE.slack).text)[0] as string;
+
+		// Leaving still holds the link: approval with a team isn't approval without one.
+		setNames(LEE, LEE.real, "Lee Left");
+		await syncSlackNames();
+		expect(await checkAccess(leePersonal, "gate")).toMatchObject({ valid: false, reason: "revoked" });
+		expect(await statusOf(leeId)).toMatchObject({ status: "invalid_name", onlyLacksTeam: true });
+		expect(await lee.getTeams()).toEqual([5678]);
+
+		await admin.setGeneralAccessApproved(leeId, true, { withoutTeam: true });
+		expect(await checkAccess(leePersonal, "gate")).toMatchObject({ valid: true });
+		expect(await lee.getTeams()).toEqual([]);
+	});
+});
+
 describe("priority and the waitlist, end to end", () => {
 	const KAI: Person = { slack: "U_KAI", real: "Kai Lee", display: "Kai Lee (4321)", email: "kai@example.com" };
 	const standingDms = () => dmsTo(KAI.slack).filter(d => /waitlisted|has a place/.test(d.text));

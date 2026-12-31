@@ -108,6 +108,10 @@ export type UserEntry = {
 	// hold a personal gate link; nobody has one by default, so shared or
 	// unverified accounts simply never get approved.
 	generalAccessApproved?: boolean;
+	// Granted along with it ("Approve without a team") to someone an admin knows
+	// who isn't on a team: their display name may be just a name. Every other
+	// name rule still applies, and revoking the approval clears this too.
+	approvedWithoutTeam?: boolean;
 	// When `name` and `displayName` were last taken from Slack's Web API.
 	// Unset means they've never been verified there (sign-in alone can't see
 	// the display name), so gate links are held.

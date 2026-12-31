@@ -121,6 +121,29 @@ describe("checkSlackNames", () => {
 		expect(checkSlackNames({ realName: "Robert Roe", displayName: "Bob (1234)" }).ok).toBe(true);
 	});
 
+	it("accepts just a name, meaning no team, only where a team is optional", () => {
+		const names = { realName: "Jane Doe", displayName: "Jane" };
+		expect(checkSlackNames(names).issues).toEqual(["display_name_no_affiliation"]);
+		expect(checkSlackNames(names, { teamOptional: true })).toEqual({
+			ok: true,
+			issues: [],
+			affiliation: { displayName: "Jane", teams: [], role: null },
+			suggestion: null,
+		});
+	});
+
+	it("keeps every other rule where a team is optional", () => {
+		const issues = (realName: string, displayName: string) =>
+			checkSlackNames({ realName, displayName }, { teamOptional: true }).issues;
+		expect(issues("Jane Doe 1234", "Jane")).toEqual(["full_name_not_just_a_name"]);
+		expect(issues("Jane Doe", "Jane 1234")).toEqual(["display_name_no_affiliation"]);
+		expect(issues("Jane Doe", "Jane (mentor)")).toEqual(["display_name_no_affiliation"]);
+		expect(issues("Jane Doe", "")).toEqual(["display_name_missing"]);
+		expect(
+			checkSlackNames({ realName: "Jane Doe", displayName: "Jane (1234)" }, { teamOptional: true }).affiliation?.teams,
+		).toEqual([1234]);
+	});
+
 	it("rejects team numbers in the full name", () => {
 		expect(issuesOf("Jane Doe (1234)", "Jane Doe (1234)")).toEqual(["full_name_not_just_a_name"]);
 		expect(issuesOf("Jane Doe 1234", "Jane Doe (1234)")).toEqual(["full_name_not_just_a_name"]);

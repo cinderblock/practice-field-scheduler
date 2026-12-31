@@ -50,6 +50,8 @@ export function GeneralAccessControls({
 	isAdmin,
 	canApprove,
 	blockedBy,
+	onlyLacksTeam,
+	approvedWithoutTeam,
 	gateUrlConfigured,
 	onChanged,
 }: {
@@ -61,6 +63,10 @@ export function GeneralAccessControls({
 	canApprove: boolean;
 	/** Why approval is blocked, when it is: names never read from Slack, or names that break the format. */
 	blockedBy: "unverified" | "wrong_names" | null;
+	/** Listing no team is all that's wrong with their names: they can be approved without one. */
+	onlyLacksTeam: boolean;
+	/** An admin approved them without a team. */
+	approvedWithoutTeam: boolean;
 	gateUrlConfigured: boolean;
 	onChanged: () => Promise<unknown>;
 }) {
@@ -78,6 +84,7 @@ export function GeneralAccessControls({
 	const busy = reveal.isPending || rotate.isPending || setApproved.isPending;
 	const approved = status === "active" || status === "not_issued" || status === "invalid_name";
 	const hasUsableLink = status === "active" || status === "not_issued";
+	const offerWithoutTeam = onlyLacksTeam && !isAdmin && status !== "disabled";
 	const { chip, tone, detail } =
 		isAdmin && status !== "disabled"
 			? status === "invalid_name"
@@ -90,16 +97,25 @@ export function GeneralAccessControls({
 								? "Admins always have general gate access. Their link goes out at their next sign-in."
 								: "Admins always have general gate access.",
 					}
-			: status === "not_approved" && blockedBy
+			: offerWithoutTeam
 				? {
-						chip: "Approval blocked",
-						tone: ui.chipWarn as string,
-						detail:
-							blockedBy === "unverified"
-								? "Their names haven't been read from Slack yet. Press Check now above, then approve."
-								: "Their Slack names don't follow the format. Approve once they've fixed them.",
+						...STATUS[status],
+						detail: approved
+							? "Their Slack display name no longer lists a team. To keep their access, approve them without one."
+							: "Their Slack display name lists no team. If you know them, you can approve them without one.",
 					}
-				: STATUS[status];
+				: status === "not_approved" && blockedBy
+					? {
+							chip: "Approval blocked",
+							tone: ui.chipWarn as string,
+							detail:
+								blockedBy === "unverified"
+									? "Their names haven't been read from Slack yet. Press Check now above, then approve."
+									: "Their Slack names don't follow the format. Approve once they've fixed them.",
+						}
+					: approvedWithoutTeam && status === "active"
+						? { ...STATUS.active, detail: "Approved without a team." }
+						: STATUS[status];
 
 	async function run(action: () => Promise<string | null>) {
 		setError(null);
@@ -131,7 +147,7 @@ export function GeneralAccessControls({
 
 	const doApprove = () =>
 		run(async () => {
-			const result = await setApproved.mutateAsync({ userId, approved: true });
+			const result = await setApproved.mutateAsync({ userId, approved: true, withoutTeam: offerWithoutTeam });
 			await onChanged();
 			if (!result.linkIssued) return "Approved. Their link goes out once their Slack names follow the format.";
 			if (result.notified === 0 && result.failed === 0 && result.skipped === null)
@@ -195,14 +211,18 @@ export function GeneralAccessControls({
 
 			{!confirming && status !== "disabled" && (
 				<div className={ui.buttonRow}>
-					{!approved && !isAdmin && (
+					{(offerWithoutTeam || (!approved && !isAdmin)) && (
 						<button
 							type="button"
 							onClick={doApprove}
-							disabled={busy || !canApprove}
+							disabled={busy || !(canApprove || offerWithoutTeam)}
 							className={cx(ui.button, ui.primary, ui.wide)}
 						>
-							{setApproved.isPending ? "Approving…" : "Approve general gate access"}
+							{setApproved.isPending
+								? "Approving…"
+								: offerWithoutTeam
+									? "Approve without a team"
+									: "Approve general gate access"}
 						</button>
 					)}
 					{hasUsableLink && (

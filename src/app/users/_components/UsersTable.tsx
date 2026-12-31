@@ -181,6 +181,8 @@ export function UsersTable({ users, isAdmin }: { users: User[]; isAdmin: boolean
 																? "unverified"
 																: "wrong_names"
 													}
+													onlyLacksTeam={access.onlyLacksTeam}
+													approvedWithoutTeam={access.approvedWithoutTeam}
 													gateUrlConfigured={accessConfig.data?.gateUrlConfigured ?? false}
 													onChanged={() => personalLinks.refetch()}
 												/>

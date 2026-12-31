@@ -95,10 +95,13 @@ export const accessRouter = createTRPCRouter({
 
 		/**
 		 * Approve someone for general gate access (issues and DMs their personal
-		 * link), or revoke it (deletes the link).
+		 * link), or revoke it (deletes the link). `withoutTeam` accepts a display
+		 * name that lists no team.
 		 */
 		setApproved: protectedProcedure
-			.input(z.object({ userId: userInput, approved: z.boolean() }))
-			.mutation(({ input, ctx }) => ctx.context.setGeneralAccessApproved(input.userId, input.approved)),
+			.input(z.object({ userId: userInput, approved: z.boolean(), withoutTeam: z.boolean().optional() }))
+			.mutation(({ input, ctx }) =>
+				ctx.context.setGeneralAccessApproved(input.userId, input.approved, { withoutTeam: input.withoutTeam }),
+			),
 	}),
 });
